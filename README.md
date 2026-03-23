@@ -136,6 +136,9 @@ Config lives at `~/.claude/saves/config.json` (created by setup):
 {
   "max_saves_per_project": 50,
   "projects": {},
+  "sync": {
+    "enabled": false
+  },
   "markdown_progress": {
     "enabled": true,
     "directory": "~/Desktop/Claude Completed Tasks"
@@ -147,6 +150,7 @@ Config lives at `~/.claude/saves/config.json` (created by setup):
 |---------|---------|-------------|
 | `max_saves_per_project` | 50 | Old saves auto-pruned when limit is exceeded |
 | `projects` | `{}` | Map project slugs to directory patterns |
+| `sync.enabled` | `false` | Auto-push/pull saves via git for cross-machine sync |
 | `markdown_progress.enabled` | `true` | Write human-readable daily markdown files |
 | `markdown_progress.directory` | `~/Desktop/Claude Completed Tasks` | Where markdown goes |
 
@@ -191,9 +195,44 @@ Key fields:
 | `git` | Branch, last commit, uncommitted changes |
 | `tags` | Free-form labels for search |
 
-## Customization
+## Cross-machine sync
 
-**Cross-machine sync:** Make `~/.claude/saves/` a git repo and push after each save. Add to the hook or create a post-save script.
+Save on your laptop, `/load` on your desktop. Sync uses a private git repo as the transport.
+
+**Setup:**
+
+```bash
+# During install:
+./setup.sh --sync git@github.com:you/claude-saves-private.git
+
+# Or add sync to an existing install:
+cd ~/.claude/saves
+git init
+git remote add origin git@github.com:you/claude-saves-private.git
+git push -u origin main
+```
+
+Then set `sync.enabled` to `true` in `~/.claude/saves/config.json`:
+
+```json
+{
+  "sync": {
+    "enabled": true
+  }
+}
+```
+
+**How it works:**
+
+- `/save` and the SessionEnd hook auto-commit and push after writing saves
+- `/load` auto-pulls before reading saves
+- Conflict-free by design: each save is its own file (timestamped), and `index.jsonl` is append-only
+- If the network is down, saves are stored locally and sync on the next push
+- `config.json` is gitignored (machine-specific settings stay local)
+
+**Requirements:** A private git remote. GitHub, GitLab, Bitbucket, or a bare repo on your own server all work. Use a private repo since saves contain file paths and session context.
+
+## Customization
 
 **Custom progress directory:** Change `markdown_progress.directory` in config.json.
 

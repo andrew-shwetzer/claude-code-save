@@ -9,6 +9,16 @@ The user's message after `/load` determines what to load:
 
 ## How to execute
 
+### Step 0: Sync from remote (if enabled)
+
+Check if `~/.claude/saves/config.json` has `sync.enabled: true` and `~/.claude/saves/` is a git repo. If so, pull latest saves before loading:
+
+```bash
+cd ~/.claude/saves && git pull --rebase --quiet 2>/dev/null; cd - >/dev/null
+```
+
+This ensures you get saves from other machines. If the pull fails (no network, etc.), continue silently with local saves.
+
 ### Step 1: Find the save file
 
 **If no argument provided:**

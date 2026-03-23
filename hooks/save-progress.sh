@@ -241,4 +241,23 @@ if [ "$SAVE_COUNT" -gt "$MAX_SAVES" ]; then
   ls -1t "$PROJECT_SAVE_DIR"/*.json | tail -n +$((MAX_SAVES + 1)) | xargs rm -f 2>/dev/null
 fi
 
+# --- Sync to remote (if enabled) ---
+SYNC_ENABLED=$(python3 -c "
+import json
+try:
+    with open('$CONFIG_FILE') as f:
+        print(json.load(f).get('sync', {}).get('enabled', False))
+except Exception:
+    print('False')
+" 2>/dev/null)
+
+if [ "$SYNC_ENABLED" = "True" ] && [ -d "$SAVES_DIR/.git" ]; then
+  cd "$SAVES_DIR"
+  git add -A 2>/dev/null
+  git commit -m "auto-save: $PROJECT_SLUG $(date +%Y-%m-%d_%H:%M)" --no-gpg-sign 2>/dev/null || true
+  git pull --rebase --quiet 2>/dev/null || true
+  git push --quiet 2>/dev/null || true
+  cd - >/dev/null 2>&1
+fi
+
 exit 0

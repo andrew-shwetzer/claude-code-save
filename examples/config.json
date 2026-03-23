@@ -4,6 +4,9 @@
     "my-app": ["~/projects/my-app", "~/projects/my-app-v2"],
     "api-server": ["~/work/api"]
   },
+  "sync": {
+    "enabled": true
+  },
   "markdown_progress": {
     "enabled": true,
     "directory": "~/Desktop/Claude Completed Tasks"

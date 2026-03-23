@@ -146,7 +146,17 @@ Check `~/.claude/saves/config.json` for `max_saves_per_project` (default: 50 if 
 
 Count JSON files in `~/.claude/saves/<project-slug>/`. If over the limit, delete the oldest files (by filename, which sorts chronologically).
 
-### Step 9: Confirm
+### Step 9: Sync to remote (if enabled)
+
+Check if `~/.claude/saves/config.json` has `sync.enabled: true` and `~/.claude/saves/` is a git repo. If so:
+
+```bash
+cd ~/.claude/saves && git add -A && git commit -m "save: <project-slug> $(date +%Y-%m-%d_%H:%M)" --no-gpg-sign && git pull --rebase --quiet && git push --quiet; cd -
+```
+
+If sync fails, note it in the confirmation but don't block the save. The local save is still valid.
+
+### Step 10: Confirm
 
 Output exactly this format:
 ```

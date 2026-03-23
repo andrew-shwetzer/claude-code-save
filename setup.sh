@@ -11,6 +11,14 @@
 
 set -e
 
+SYNC_REMOTE=""
+for arg in "$@"; do
+  case "$arg" in
+    --sync=*) SYNC_REMOTE="${arg#--sync=}" ;;
+    --sync)   shift; SYNC_REMOTE="$1" ;;
+  esac
+done
+
 # Detect if running from cloned repo or piped from curl
 if [ -f "$(dirname "$0")/commands/save.md" ]; then
   SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -55,10 +63,15 @@ echo "  + detect-project.sh"
 
 # 5. Create default config if none exists
 if [ ! -f "$SAVES_DIR/config.json" ]; then
-  cat > "$SAVES_DIR/config.json" << 'CONFIGEOF'
+  SYNC_ENABLED="false"
+  [ -n "$SYNC_REMOTE" ] && SYNC_ENABLED="true"
+  cat > "$SAVES_DIR/config.json" << CONFIGEOF
 {
   "max_saves_per_project": 50,
   "projects": {},
+  "sync": {
+    "enabled": $SYNC_ENABLED
+  },
   "markdown_progress": {
     "enabled": true,
     "directory": "~/Desktop/Claude Completed Tasks"
@@ -66,6 +79,41 @@ if [ ! -f "$SAVES_DIR/config.json" ]; then
 }
 CONFIGEOF
   echo "  + default config"
+fi
+
+# 5b. Set up git sync if --sync was provided
+if [ -n "$SYNC_REMOTE" ]; then
+  if [ ! -d "$SAVES_DIR/.git" ]; then
+    cd "$SAVES_DIR"
+    git init --quiet
+    # Don't track config.json (machine-specific)
+    echo "config.json" > .gitignore
+    git add -A
+    git commit -m "init: claude-code-save sync" --quiet --no-gpg-sign 2>/dev/null || true
+    git remote add origin "$SYNC_REMOTE" 2>/dev/null || git remote set-url origin "$SYNC_REMOTE"
+    git branch -M main 2>/dev/null || true
+    echo "  + git sync initialized (remote: $SYNC_REMOTE)"
+    echo ""
+    echo "  Run 'cd ~/.claude/saves && git push -u origin main' to complete setup."
+    echo "  After that, saves auto-sync on every /save and session exit."
+    cd - >/dev/null 2>&1
+  else
+    # Already a git repo, just update remote
+    cd "$SAVES_DIR"
+    git remote set-url origin "$SYNC_REMOTE" 2>/dev/null || git remote add origin "$SYNC_REMOTE"
+    echo "  + git sync remote updated to: $SYNC_REMOTE"
+    cd - >/dev/null 2>&1
+  fi
+
+  # Enable sync in config
+  python3 -c "
+import json
+with open('$SAVES_DIR/config.json') as f:
+    cfg = json.load(f)
+cfg.setdefault('sync', {})['enabled'] = True
+with open('$SAVES_DIR/config.json', 'w') as f:
+    json.dump(cfg, f, indent=2)
+" 2>/dev/null || true
 fi
 
 # 6. Create empty index if none exists
