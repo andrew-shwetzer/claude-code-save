@@ -1,7 +1,6 @@
 # claude-code-save
 
-Session continuity for Claude Code. Save, load, and search your work like video game checkpoints.
-
+A Claude Code skill for session continuity. Save your work like a video game checkpoint, then resume from any new session with full context: intent, progress, decisions, lessons learned, and next steps. Three commands: `/save`, `/load`, `/saves`.
 ```
 > /save
 Saved -- My App (save_1711152000000)
